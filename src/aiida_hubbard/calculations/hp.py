@@ -3,18 +3,48 @@
 from __future__ import annotations
 
 import os
+from collections import Counter
 
 from aiida import orm
+from aiida.common import exceptions
 from aiida.common.datastructures import CalcInfo, CodeInfo
 from aiida.common.utils import classproperty
 from aiida.plugins import CalculationFactory, DataFactory
-from aiida_quantumespresso.calculations import CalcJob, _lowercase_dict, _uppercase_dict
+from aiida_quantumespresso.calculations import CalcJob
 from aiida_quantumespresso.utils.convert import convert_input_to_namelist_entry
 
 from aiida_hubbard.utils.general import is_perturb_only_atom
 
 PwCalculation = CalculationFactory('quantumespresso.pw')
 HubbardStructureData = DataFactory('quantumespresso.hubbard_structure')
+
+
+def _case_transform_dict(dictionary, dict_name, func_name, transform):
+    """Return a copy of a dictionary with transformed stringified keys."""
+    if not isinstance(dictionary, dict):
+        raise TypeError(f'{func_name} accepts only dictionaries as argument, got {type(dictionary)}')
+
+    new_dict = {transform(str(key)): value for key, value in dictionary.items()}
+
+    if len(new_dict) != len(dictionary):
+        num_items = Counter(transform(str(key)) for key in dictionary)
+        double_keys = ','.join([key for key, count in num_items.items() if count > 1])
+        raise exceptions.InputValidationError(
+            f'Inside the dictionary `{dict_name}` there are the following keys that are repeated more than once when '
+            f'compared case-insensitively: {double_keys}. This is not allowed.'
+        )
+
+    return new_dict
+
+
+def _lowercase_dict(dictionary, dict_name):
+    """Return a copy of a dictionary with all top-level keys converted to lowercase."""
+    return _case_transform_dict(dictionary, dict_name, '_lowercase_dict', str.lower)
+
+
+def _uppercase_dict(dictionary, dict_name):
+    """Return a copy of a dictionary with all top-level keys converted to uppercase."""
+    return _case_transform_dict(dictionary, dict_name, '_uppercase_dict', str.upper)
 
 
 def validate_parent_scf(parent_scf, _):

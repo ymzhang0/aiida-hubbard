@@ -101,8 +101,8 @@ class HpBaseWorkChain(BaseRestartWorkChain, ProtocolMixin):
             metadata['options'] = recursive_merge(inputs['hp']['metadata']['options'], options)
 
         hubbard_structure = inputs['hp'].pop('hubbard_structure', None)
-        parent_scf = parent_scf_folder if not 'parent_scf' in inputs['hp'] else inputs['hp']['parent_scf']
-        parent_hp = parent_hp_folders if not 'parent_scf' in inputs['hp'] else inputs['hp']['parent_scf']
+        parent_scf = parent_scf_folder if 'parent_scf' not in inputs['hp'] else inputs['hp']['parent_scf']
+        parent_hp = parent_hp_folders if 'parent_hp' not in inputs['hp'] else inputs['hp']['parent_hp']
 
         # pylint: disable=no-member
         builder = cls.get_builder()
